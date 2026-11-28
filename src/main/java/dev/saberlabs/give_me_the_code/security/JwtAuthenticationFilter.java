@@ -23,6 +23,20 @@ import java.io.IOException;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /**
+     * {@code OncePerRequestFilter} skips itself on a servlet ASYNC dispatch by default. A
+     * controller returning {@code CompletableFuture} (the daily-challenge cache-miss fallback)
+     * triggers exactly that dispatch to write its response once the future completes, and
+     * Spring Security's own async-context bridging ({@code WebAsyncManagerIntegrationFilter})
+     * only covers {@code Callable}-based async, not {@code CompletableFuture}. Without this
+     * override, that second dispatch runs with no authentication at all and gets rejected by
+     * the 401 entry point, authenticated or not.
+     */
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
+
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;

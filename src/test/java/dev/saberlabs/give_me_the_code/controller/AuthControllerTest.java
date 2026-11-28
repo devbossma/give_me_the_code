@@ -1,11 +1,8 @@
 package dev.saberlabs.give_me_the_code.controller;
 
-import tools.jackson.databind.ObjectMapper;
 import dev.saberlabs.give_me_the_code.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,11 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AuthControllerTest extends AbstractIntegrationTest {
-
-    @Autowired
-    private MockMvc mockMvc;
-    @Autowired
-    private ObjectMapper objectMapper;
 
     private String registerBody(String username, String email) throws Exception {
         return objectMapper.writeValueAsString(new RegisterRequest(username, "hunter2222", email, null));
@@ -81,7 +73,7 @@ class AuthControllerTest extends AbstractIntegrationTest {
 
     @Test
     void anUnprotectedRequestWithNoTokenIsRejected() throws Exception {
-        mockMvc.perform(get("/api/challenges/daily"))
+        mockMvc.perform(get("/api/this-path-does-not-exist"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -93,16 +85,18 @@ class AuthControllerTest extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         String token = objectMapper.readValue(registerResponse, AuthResponse.class).token();
 
-        // No /api/challenges/** controller exists yet (that's the next piece), so a valid token
-        // proves authentication succeeded by reaching MVC dispatch and getting a 404 there,
-        // not a 401 from the security filter chain itself.
-        mockMvc.perform(get("/api/challenges/daily").header("Authorization", "Bearer " + token))
+        // A deliberately nonexistent path, not a real business endpoint: a valid token proves
+        // authentication succeeded by reaching MVC dispatch and getting a 404 there, not a 401
+        // from the security filter chain itself. Using a real endpoint here would both couple
+        // this auth test to whatever business routes happen to exist, and, worse, actually call
+        // out to LeetCode if that route were /api/challenges/daily.
+        mockMvc.perform(get("/api/this-path-does-not-exist").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void anInvalidTokenIsRejectedJustLikeNoTokenAtAll() throws Exception {
-        mockMvc.perform(get("/api/challenges/daily").header("Authorization", "Bearer not-a-real-token"))
+        mockMvc.perform(get("/api/this-path-does-not-exist").header("Authorization", "Bearer not-a-real-token"))
                 .andExpect(status().isUnauthorized());
     }
 }

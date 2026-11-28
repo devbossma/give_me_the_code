@@ -1,0 +1,9 @@
+package dev.saberlabs.give_me_the_code.controller;
+
+import dev.saberlabs.give_me_the_code.model.Difficulty;
+
+import java.time.LocalDate;
+
+public record ChallengeDto(Long id, String leetcodeQuestionId, String title, String titleSlug,
+                            Difficulty difficulty, String link, String content, LocalDate challengeDate) {
+}
