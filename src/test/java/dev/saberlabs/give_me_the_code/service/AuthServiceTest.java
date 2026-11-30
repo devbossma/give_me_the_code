@@ -1,8 +1,8 @@
 package dev.saberlabs.give_me_the_code.service;
 
-import dev.saberlabs.give_me_the_code.controller.AuthResponse;
-import dev.saberlabs.give_me_the_code.controller.LoginRequest;
-import dev.saberlabs.give_me_the_code.controller.RegisterRequest;
+import dev.saberlabs.give_me_the_code.controller.auth.AuthResponse;
+import dev.saberlabs.give_me_the_code.controller.auth.LoginRequest;
+import dev.saberlabs.give_me_the_code.controller.auth.RegisterRequest;
 import dev.saberlabs.give_me_the_code.model.User;
 import dev.saberlabs.give_me_the_code.repository.UserRepository;
 import dev.saberlabs.give_me_the_code.security.JwtService;

@@ -1,8 +1,8 @@
 package dev.saberlabs.give_me_the_code.support;
 
 import dev.saberlabs.give_me_the_code.SharedMySqlContainer;
-import dev.saberlabs.give_me_the_code.controller.AuthResponse;
-import dev.saberlabs.give_me_the_code.controller.RegisterRequest;
+import dev.saberlabs.give_me_the_code.controller.auth.AuthResponse;
+import dev.saberlabs.give_me_the_code.controller.auth.RegisterRequest;
 import dev.saberlabs.give_me_the_code.repository.ChallengeRepository;
 import dev.saberlabs.give_me_the_code.repository.UserHistoryRepository;
 import dev.saberlabs.give_me_the_code.repository.UserRepository;

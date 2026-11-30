@@ -1,4 +1,4 @@
-package dev.saberlabs.give_me_the_code.controller;
+package dev.saberlabs.give_me_the_code.controller.history;
 
 import dev.saberlabs.give_me_the_code.model.Challenge;
 import dev.saberlabs.give_me_the_code.model.Difficulty;
@@ -34,6 +34,32 @@ class HistoryControllerTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.verifiedAgainstLeetCode").doesNotExist())
                 .andExpect(jsonPath("$._links.challenge.href").exists())
                 .andExpect(jsonPath("$._links.history.href").exists());
+    }
+
+    @Test
+    void recordingAnAttemptWithNoLinkedLeetCodeUsernameOffersALinkToAddOne() throws Exception {
+        String token = registerAndGetToken("quentin", "quentin@example.com", null);
+        Challenge challenge = seedChallenge();
+
+        mockMvc.perform(post("/api/history")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RecordAttemptRequest(challenge.getId(), true))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$._links.add-leetcode-username.href").exists());
+    }
+
+    @Test
+    void recordingAnAttemptWithALinkedLeetCodeUsernameOmitsTheAddUsernameLink() throws Exception {
+        String token = registerAndGetToken("rupert", "rupert@example.com", "real-rupert-on-leetcode");
+        Challenge challenge = seedChallenge();
+
+        mockMvc.perform(post("/api/history")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RecordAttemptRequest(challenge.getId(), false))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$._links.add-leetcode-username").doesNotExist());
     }
 
     @Test
@@ -82,6 +108,17 @@ class HistoryControllerTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.attempted").value(2))
                 .andExpect(jsonPath("$.succeeded").value(1))
-                .andExpect(jsonPath("$.failed").value(1));
+                .andExpect(jsonPath("$.failed").value(1))
+                .andExpect(jsonPath("$._links.self.href").exists())
+                .andExpect(jsonPath("$._links.add-leetcode-username.href").exists());
+    }
+
+    @Test
+    void myStatsOmitsTheAddUsernameLinkOnceOneIsLinked() throws Exception {
+        String token = registerAndGetToken("sybil", "sybil@example.com", "real-sybil-on-leetcode");
+
+        mockMvc.perform(get("/api/history/me/stats").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.add-leetcode-username").doesNotExist());
     }
 }

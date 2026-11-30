@@ -1,0 +1,65 @@
+package dev.saberlabs.give_me_the_code.controller.user;
+
+import dev.saberlabs.give_me_the_code.support.AbstractIntegrationTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class UserControllerTest extends AbstractIntegrationTest {
+
+    @Test
+    void myProfileOffersAnAddUsernameLinkWhenNoneIsLinkedYet() throws Exception {
+        String token = registerAndGetToken("tina", "tina@example.com", null);
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.leetcodeUsername").doesNotExist())
+                .andExpect(jsonPath("$._links.self.href").exists())
+                .andExpect(jsonPath("$._links.add-leetcode-username.href").exists());
+    }
+
+    @Test
+    void myProfileOffersAnUpdateUsernameLinkOnceOneIsLinked() throws Exception {
+        String token = registerAndGetToken("ulrich", "ulrich@example.com", "real-ulrich-on-leetcode");
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.leetcodeUsername").value("real-ulrich-on-leetcode"))
+                .andExpect(jsonPath("$._links.update-leetcode-username.href").exists())
+                .andExpect(jsonPath("$._links.add-leetcode-username").doesNotExist());
+    }
+
+    @Test
+    void linkingALeetCodeUsernameUpdatesTheProfile() throws Exception {
+        String token = registerAndGetToken("victor", "victor@example.com", null);
+
+        mockMvc.perform(patch("/api/me/leetcode-username")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LinkLeetCodeUsernameRequest("real-victor-on-leetcode"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.leetcodeUsername").value("real-victor-on-leetcode"))
+                .andExpect(jsonPath("$._links.update-leetcode-username.href").exists());
+    }
+
+    @Test
+    void linkingABlankLeetCodeUsernameIsABadRequest() throws Exception {
+        String token = registerAndGetToken("wendy", "wendy@example.com", null);
+
+        mockMvc.perform(patch("/api/me/leetcode-username")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LinkLeetCodeUsernameRequest(""))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void myProfileRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/me"))
+                .andExpect(status().isUnauthorized());
+    }
+}

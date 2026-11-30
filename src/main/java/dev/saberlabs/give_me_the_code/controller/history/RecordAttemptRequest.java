@@ -1,4 +1,4 @@
-package dev.saberlabs.give_me_the_code.controller;
+package dev.saberlabs.give_me_the_code.controller.history;
 
 import jakarta.validation.constraints.NotNull;
 

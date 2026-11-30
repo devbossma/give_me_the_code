@@ -1,5 +1,6 @@
-package dev.saberlabs.give_me_the_code.controller;
+package dev.saberlabs.give_me_the_code.controller.challenge;
 
+import dev.saberlabs.give_me_the_code.controller.history.HistoryController;
 import dev.saberlabs.give_me_the_code.model.Challenge;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.server.RepresentationModelAssembler;

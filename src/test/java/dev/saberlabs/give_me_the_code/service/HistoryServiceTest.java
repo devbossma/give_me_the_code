@@ -1,8 +1,8 @@
 package dev.saberlabs.give_me_the_code.service;
 
 import dev.saberlabs.give_me_the_code.client.LeetCodeClient;
-import dev.saberlabs.give_me_the_code.controller.HistoryStats;
-import dev.saberlabs.give_me_the_code.controller.RecordAttemptRequest;
+import dev.saberlabs.give_me_the_code.controller.history.HistoryStats;
+import dev.saberlabs.give_me_the_code.controller.history.RecordAttemptRequest;
 import dev.saberlabs.give_me_the_code.model.Challenge;
 import dev.saberlabs.give_me_the_code.model.Difficulty;
 import dev.saberlabs.give_me_the_code.model.User;

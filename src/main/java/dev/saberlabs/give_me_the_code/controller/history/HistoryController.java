@@ -1,7 +1,9 @@
-package dev.saberlabs.give_me_the_code.controller;
+package dev.saberlabs.give_me_the_code.controller.history;
 
+import dev.saberlabs.give_me_the_code.controller.user.UserController;
 import dev.saberlabs.give_me_the_code.model.UserHistory;
 import dev.saberlabs.give_me_the_code.service.HistoryService;
+import dev.saberlabs.give_me_the_code.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,15 +20,21 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+
 @RestController
 @RequestMapping("/api/history")
 public class HistoryController {
 
     private final HistoryService historyService;
+    private final UserService userService;
     private final UserHistoryModelAssembler userHistoryModelAssembler;
 
-    public HistoryController(HistoryService historyService, UserHistoryModelAssembler userHistoryModelAssembler) {
+    public HistoryController(HistoryService historyService, UserService userService,
+                              UserHistoryModelAssembler userHistoryModelAssembler) {
         this.historyService = historyService;
+        this.userService = userService;
         this.userHistoryModelAssembler = userHistoryModelAssembler;
     }
 
@@ -47,8 +55,22 @@ public class HistoryController {
         return PagedModel.of(content, metadata);
     }
 
+    /**
+     * Wrapped in {@code EntityModel} rather than returned as a bare record, like every other
+     * resource this API exposes. When the caller has never linked a LeetCode username, the
+     * verification-related part of these stats cannot be anything but "unknown" for every
+     * attempt, so the response carries a link to go fix that instead of just staying silent
+     * about it.
+     */
     @GetMapping("/me/stats")
-    public HistoryStats myStats(@AuthenticationPrincipal UserDetails principal) {
-        return historyService.statsFor(principal.getUsername());
+    public EntityModel<HistoryStats> myStats(@AuthenticationPrincipal UserDetails principal) {
+        HistoryStats stats = historyService.statsFor(principal.getUsername());
+        EntityModel<HistoryStats> model = EntityModel.of(stats,
+                linkTo(methodOn(HistoryController.class).myStats(null)).withSelfRel());
+        if (!userService.hasLinkedLeetCodeUsername(principal.getUsername())) {
+            model.add(linkTo(methodOn(UserController.class).linkLeetCodeUsername(null, null))
+                    .withRel("add-leetcode-username"));
+        }
+        return model;
     }
 }

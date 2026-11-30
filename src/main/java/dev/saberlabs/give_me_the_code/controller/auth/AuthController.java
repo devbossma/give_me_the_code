@@ -1,4 +1,4 @@
-package dev.saberlabs.give_me_the_code.controller;
+package dev.saberlabs.give_me_the_code.controller.auth;
 
 import dev.saberlabs.give_me_the_code.service.AuthService;
 import jakarta.validation.Valid;

@@ -1,4 +1,4 @@
-package dev.saberlabs.give_me_the_code.controller;
+package dev.saberlabs.give_me_the_code.controller.auth;
 
 import jakarta.validation.constraints.NotBlank;
 
