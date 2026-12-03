@@ -24,6 +24,16 @@ public class UserService {
         return getByUsername(username).getLeetcodeUsername() != null;
     }
 
+    /** For anything that can only work once a LeetCode account is linked, like fetching real progress. */
+    public String requireLinkedLeetCodeUsername(String username) {
+        String leetcodeUsername = getByUsername(username).getLeetcodeUsername();
+        if (leetcodeUsername == null) {
+            throw new IllegalArgumentException(
+                    "No LeetCode username linked yet; add one via PATCH /api/me/leetcode-username");
+        }
+        return leetcodeUsername;
+    }
+
     @Transactional
     public User linkLeetCodeUsername(String username, String leetcodeUsername) {
         User user = getByUsername(username);

@@ -1,5 +1,8 @@
 package dev.saberlabs.give_me_the_code.controller.user;
 
+import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressController;
+import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressDto;
+import dev.saberlabs.give_me_the_code.service.LeetCodeProgressService;
 import dev.saberlabs.give_me_the_code.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.hateoas.EntityModel;
@@ -11,10 +14,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+
 /**
  * The authenticated user's own profile. {@code leetcodeUsername} is optional at registration
  * (see {@link dev.saberlabs.give_me_the_code.model.User}), so this is where it gets added or
- * changed afterwards — every other response that would benefit from one but doesn't have one
+ * changed afterward — every other response that would benefit from one but doesn't have one
  * links back here rather than failing.
  */
 @RestController
@@ -23,10 +29,13 @@ public class UserController {
 
     private final UserService userService;
     private final UserProfileModelAssembler userProfileModelAssembler;
+    private final LeetCodeProgressService leetCodeProgressService;
 
-    public UserController(UserService userService, UserProfileModelAssembler userProfileModelAssembler) {
+    public UserController(UserService userService, UserProfileModelAssembler userProfileModelAssembler,
+                           LeetCodeProgressService leetCodeProgressService) {
         this.userService = userService;
         this.userProfileModelAssembler = userProfileModelAssembler;
+        this.leetCodeProgressService = leetCodeProgressService;
     }
 
     @GetMapping
@@ -39,5 +48,19 @@ public class UserController {
                                                               @Valid @RequestBody LinkLeetCodeUsernameRequest request) {
         var updated = userService.linkLeetCodeUsername(principal.getUsername(), request.leetcodeUsername());
         return userProfileModelAssembler.toModel(updated);
+    }
+
+    /**
+     * A convenience for the caller's own linked account: resolves to the same public lookup
+     * {@link LeetCodeProgressController} exposes for any username, so {@code self} is this route
+     * while {@code public-progress} is the canonical, shareable one.
+     */
+    @GetMapping("/leetcode-progress")
+    public EntityModel<LeetCodeProgressDto> myLeetCodeProgress(@AuthenticationPrincipal UserDetails principal) {
+        String leetcodeUsername = userService.requireLinkedLeetCodeUsername(principal.getUsername());
+        LeetCodeProgressDto dto = leetCodeProgressService.progressFor(leetcodeUsername);
+        return EntityModel.of(dto,
+                linkTo(methodOn(UserController.class).myLeetCodeProgress(null)).withSelfRel(),
+                linkTo(methodOn(LeetCodeProgressController.class).progress(leetcodeUsername)).withRel("public-progress"));
     }
 }

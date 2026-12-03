@@ -90,14 +90,100 @@ class LeetCodeGraphQlClientTest {
                 .withRequestBody(containing("recentAcSubmissions"))
                 .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
                         {"data": {"recentAcSubmissionList": [
-                          {"titleSlug": "two-sum"},
-                          {"titleSlug": "add-two-numbers"}
+                          {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": "1700000000"},
+                          {"title": "Add Two Numbers", "titleSlug": "add-two-numbers", "timestamp": "1700000100"}
                         ]}}
                         """)));
 
         List<String> slugs = newClient().fetchRecentAcSubmissionSlugs("some-user", 2);
 
         assertThat(slugs).containsExactly("two-sum", "add-two-numbers");
+    }
+
+    @Test
+    void fetchRecentAcSubmissionsReturnsTheFullEntries() {
+        wireMock.stubFor(post(urlEqualTo("/"))
+                .withRequestBody(containing("recentAcSubmissions"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        {"data": {"recentAcSubmissionList": [
+                          {"title": "Two Sum", "titleSlug": "two-sum", "timestamp": "1700000000"}
+                        ]}}
+                        """)));
+
+        List<RecentAcSubmission> submissions = newClient().fetchRecentAcSubmissions("some-user", 1);
+
+        assertThat(submissions).hasSize(1);
+        assertThat(submissions.get(0).title()).isEqualTo("Two Sum");
+        assertThat(submissions.get(0).titleSlug()).isEqualTo("two-sum");
+        assertThat(submissions.get(0).timestamp()).isEqualTo("1700000000");
+    }
+
+    @Test
+    void fetchSolvedCountsParsesThePerDifficultyBreakdown() {
+        wireMock.stubFor(post(urlEqualTo("/"))
+                .withRequestBody(containing("userProblemsSolved"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        {"data": {"matchedUser": {"submitStatsGlobal": {"acSubmissionNum": [
+                          {"difficulty": "All", "count": 42},
+                          {"difficulty": "Easy", "count": 20},
+                          {"difficulty": "Medium", "count": 18},
+                          {"difficulty": "Hard", "count": 4}
+                        ]}}}}
+                        """)));
+
+        List<LeetCodeDifficultyCount> counts = newClient().fetchSolvedCounts("real-user");
+
+        assertThat(counts).extracting(LeetCodeDifficultyCount::difficulty)
+                .containsExactlyInAnyOrder("All", "Easy", "Medium", "Hard");
+    }
+
+    @Test
+    void fetchSolvedCountsReturnsAnEmptyListForAnUnknownUsername() {
+        wireMock.stubFor(post(urlEqualTo("/"))
+                .withRequestBody(containing("userProblemsSolved"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        {"data": {"matchedUser": null}}
+                        """)));
+
+        List<LeetCodeDifficultyCount> counts = newClient().fetchSolvedCounts("no-such-user");
+
+        assertThat(counts).isEmpty();
+    }
+
+    @Test
+    void fetchProblemsParsesTheTotalCountAndTheData() {
+        wireMock.stubFor(post(urlEqualTo("/"))
+                .withRequestBody(containing("problemsetQuestionList"))
+                .withRequestBody(containing("\"difficulty\":\"HARD\""))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        {"data": {"questionList": {"totalNum": 996, "data": [
+                          {"frontendQuestionId": "4", "title": "Median of Two Sorted Arrays",
+                           "titleSlug": "median-of-two-sorted-arrays", "difficulty": "Hard", "paidOnly": false}
+                        ]}}}
+                        """)));
+
+        LeetCodeProblemPage page = newClient().fetchProblems("HARD", 0, 20);
+
+        assertThat(page.totalNum()).isEqualTo(996);
+        assertThat(page.data()).hasSize(1);
+        assertThat(page.data().get(0).titleSlug()).isEqualTo("median-of-two-sorted-arrays");
+        assertThat(page.data().get(0).frontendQuestionId()).isEqualTo("4");
+        assertThat(page.data().get(0).difficulty()).isEqualTo("Hard");
+        assertThat(page.data().get(0).paidOnly()).isFalse();
+    }
+
+    @Test
+    void fetchProblemsOmitsTheDifficultyFilterWhenNoneIsGiven() {
+        wireMock.stubFor(post(urlEqualTo("/"))
+                .withRequestBody(containing("problemsetQuestionList"))
+                .withRequestBody(containing("\"filters\":{}"))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        {"data": {"questionList": {"totalNum": 3600, "data": []}}}
+                        """)));
+
+        LeetCodeProblemPage page = newClient().fetchProblems(null, 0, 20);
+
+        assertThat(page.totalNum()).isEqualTo(3600);
     }
 
     @Test

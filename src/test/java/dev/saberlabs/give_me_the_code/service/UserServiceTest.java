@@ -68,4 +68,20 @@ class UserServiceTest {
 
         assertThat(result.getLeetcodeUsername()).isEqualTo("real-alice-on-leetcode");
     }
+
+    @Test
+    void requireLinkedLeetCodeUsernameReturnsItWhenPresent() {
+        User linked = new User("alice", "hash", "alice@example.com", "real-alice-on-leetcode");
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(linked));
+
+        assertThat(userService.requireLinkedLeetCodeUsername("alice")).isEqualTo("real-alice-on-leetcode");
+    }
+
+    @Test
+    void requireLinkedLeetCodeUsernameFailsWhenNoneIsLinked() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.requireLinkedLeetCodeUsername("alice"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

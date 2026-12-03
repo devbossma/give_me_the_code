@@ -7,6 +7,8 @@ import dev.saberlabs.give_me_the_code.model.Difficulty;
 import dev.saberlabs.give_me_the_code.repository.ChallengeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,32 @@ public class ChallengeSyncService {
     public ChallengeSyncService(ChallengeRepository challengeRepository, LeetCodeClient leetCodeClient) {
         this.challengeRepository = challengeRepository;
         this.leetCodeClient = leetCodeClient;
+    }
+
+    /**
+     * Primes today's row right after startup, in the background. Without this, a freshly started
+     * app with an empty table would have no challenge cached until either a user request arrives
+     * (the {@link #getOrFetchToday()} cache-miss fallback already covers that, just not before
+     * anyone asks) or the next scheduled run, which could be up to 24h away. Fire-and-forget: a
+     * failure here is logged and simply leaves the cache-miss fallback to handle the first real
+     * request, exactly as it already would without this warm-up at all.
+     *
+     * <p>Both a synchronous throw and a failed future are handled: {@code @Async} only rewrites
+     * exceptions into a failed future when this method runs through Spring's proxy, which a
+     * failure in {@link #getOrFetchToday()} would do in the real app but not in a plain unit test.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void warmUpOnStartup() {
+        try {
+            getOrFetchTodayAsync().exceptionally(ex -> {
+                log.warn("Startup warm-up of today's challenge failed; the next request or "
+                        + "scheduled run will retry", ex);
+                return null;
+            });
+        } catch (Exception e) {
+            log.warn("Startup warm-up of today's challenge failed; the next request or scheduled "
+                    + "run will retry", e);
+        }
     }
 
     /** Runs once a day, five minutes after LeetCode's own midnight-UTC rollover. */

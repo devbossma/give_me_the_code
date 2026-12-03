@@ -1,15 +1,24 @@
 package dev.saberlabs.give_me_the_code.controller.user;
 
+import dev.saberlabs.give_me_the_code.client.LeetCodeClient;
+import dev.saberlabs.give_me_the_code.client.LeetCodeDifficultyCount;
 import dev.saberlabs.give_me_the_code.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.util.List;
+
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserControllerTest extends AbstractIntegrationTest {
+
+    @MockitoBean
+    private LeetCodeClient leetCodeClient;
 
     @Test
     void myProfileOffersAnAddUsernameLinkWhenNoneIsLinkedYet() throws Exception {
@@ -61,5 +70,29 @@ class UserControllerTest extends AbstractIntegrationTest {
     void myProfileRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/me"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void myLeetCodeProgressUsesTheLinkedUsernameAndLinksBackToThePublicRoute() throws Exception {
+        String token = registerAndGetToken("bianca", "bianca@example.com", "real-bianca-on-leetcode");
+        when(leetCodeClient.fetchSolvedCounts("real-bianca-on-leetcode")).thenReturn(List.of(
+                new LeetCodeDifficultyCount("All", 10),
+                new LeetCodeDifficultyCount("Easy", 10)));
+
+        mockMvc.perform(get("/api/me/leetcode-progress").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.leetcodeUsername").value("real-bianca-on-leetcode"))
+                .andExpect(jsonPath("$.easySolved").value(10))
+                .andExpect(jsonPath("$._links.self.href").exists())
+                .andExpect(jsonPath("$._links.public-progress.href").value(
+                        org.hamcrest.Matchers.endsWith("/api/leetcode/users/real-bianca-on-leetcode/progress")));
+    }
+
+    @Test
+    void myLeetCodeProgressFailsWithoutALinkedUsername() throws Exception {
+        String token = registerAndGetToken("carlos", "carlos@example.com", null);
+
+        mockMvc.perform(get("/api/me/leetcode-progress").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
     }
 }

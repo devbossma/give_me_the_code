@@ -113,4 +113,24 @@ class ChallengeSyncServiceTest {
 
         assertThatCode(() -> challengeSyncService.refreshDailyChallenge()).doesNotThrowAnyException();
     }
+
+    @Test
+    void warmUpOnStartupFetchesTodaysChallengeOnAColdCache() {
+        when(challengeRepository.findByChallengeDate(today)).thenReturn(Optional.empty());
+        when(leetCodeClient.fetchDailyChallenge()).thenReturn(dailyChallenge);
+        when(leetCodeClient.fetchQuestionContent("two-sum")).thenReturn("content");
+        when(challengeRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        challengeSyncService.warmUpOnStartup();
+
+        verify(challengeRepository).save(any());
+    }
+
+    @Test
+    void warmUpOnStartupSwallowsAFailureRatherThanPropagatingIt() {
+        when(challengeRepository.findByChallengeDate(today)).thenReturn(Optional.empty());
+        when(leetCodeClient.fetchDailyChallenge()).thenThrow(new RuntimeException("LeetCode is down"));
+
+        assertThatCode(() -> challengeSyncService.warmUpOnStartup()).doesNotThrowAnyException();
+    }
 }

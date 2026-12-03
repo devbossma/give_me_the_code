@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Talks to LeetCode's real GraphQL endpoint, blocking (via {@code retrieveSync}) because every
@@ -48,7 +49,44 @@ public class LeetCodeGraphQlClient implements LeetCodeClient {
     private static final String RECENT_AC_SUBMISSIONS_QUERY = """
             query recentAcSubmissions($username: String!, $limit: Int!) {
               recentAcSubmissionList(username: $username, limit: $limit) {
+                title
                 titleSlug
+                timestamp
+              }
+            }
+            """;
+
+    /**
+     * {@code matchedUser} (and therefore this whole path) resolves to {@code null} rather than a
+     * GraphQL error for a username LeetCode doesn't recognize, which {@code retrieveSync} turns
+     * into an empty list rather than throwing — exactly the signal {@code LeetCodeProgressService}
+     * uses to tell "no such user" apart from "user solved nothing".
+     */
+    private static final String SOLVED_COUNTS_QUERY = """
+            query userProblemsSolved($username: String!) {
+              matchedUser(username: $username) {
+                submitStatsGlobal {
+                  acSubmissionNum {
+                    difficulty
+                    count
+                  }
+                }
+              }
+            }
+            """;
+
+    /** {@code categorySlug: ""} is LeetCode's own value for "all problems", not algorithms-only. */
+    private static final String PROBLEM_LIST_QUERY = """
+            query problemsetQuestionList($skip: Int, $limit: Int, $filters: QuestionListFilterInput) {
+              questionList(categorySlug: "", skip: $skip, limit: $limit, filters: $filters) {
+                totalNum
+                data {
+                  frontendQuestionId: questionFrontendId
+                  title
+                  titleSlug
+                  difficulty
+                  paidOnly: isPaidOnly
+                }
               }
             }
             """;
@@ -82,13 +120,46 @@ public class LeetCodeGraphQlClient implements LeetCodeClient {
     @Retryable(retryFor = {WebClientResponseException.class, GraphQlClientException.class}, maxAttempts = 3,
             backoff = @Backoff(delay = 500, multiplier = 2))
     public List<String> fetchRecentAcSubmissionSlugs(String leetcodeUsername, int limit) {
+        return fetchRecentAcSubmissionsRaw(leetcodeUsername, limit).stream()
+                .map(RecentAcSubmission::titleSlug)
+                .toList();
+    }
+
+    @Override
+    @Retryable(retryFor = {WebClientResponseException.class, GraphQlClientException.class}, maxAttempts = 3,
+            backoff = @Backoff(delay = 500, multiplier = 2))
+    public List<RecentAcSubmission> fetchRecentAcSubmissions(String leetcodeUsername, int limit) {
+        return fetchRecentAcSubmissionsRaw(leetcodeUsername, limit);
+    }
+
+    @Override
+    @Retryable(retryFor = {WebClientResponseException.class, GraphQlClientException.class}, maxAttempts = 3,
+            backoff = @Backoff(delay = 500, multiplier = 2))
+    public List<LeetCodeDifficultyCount> fetchSolvedCounts(String leetcodeUsername) {
+        return graphQlClient.document(SOLVED_COUNTS_QUERY)
+                .variable("username", leetcodeUsername)
+                .retrieveSync("matchedUser.submitStatsGlobal.acSubmissionNum")
+                .toEntityList(LeetCodeDifficultyCount.class);
+    }
+
+    @Override
+    @Retryable(retryFor = {WebClientResponseException.class, GraphQlClientException.class}, maxAttempts = 3,
+            backoff = @Backoff(delay = 500, multiplier = 2))
+    public LeetCodeProblemPage fetchProblems(String difficulty, int skip, int limit) {
+        Map<String, Object> filters = difficulty == null ? Map.of() : Map.of("difficulty", difficulty);
+        return graphQlClient.document(PROBLEM_LIST_QUERY)
+                .variable("skip", skip)
+                .variable("limit", limit)
+                .variable("filters", filters)
+                .retrieveSync("questionList")
+                .toEntity(LeetCodeProblemPage.class);
+    }
+
+    private List<RecentAcSubmission> fetchRecentAcSubmissionsRaw(String leetcodeUsername, int limit) {
         return graphQlClient.document(RECENT_AC_SUBMISSIONS_QUERY)
                 .variable("username", leetcodeUsername)
                 .variable("limit", limit)
                 .retrieveSync("recentAcSubmissionList")
-                .toEntityList(RecentAcSubmission.class)
-                .stream()
-                .map(RecentAcSubmission::titleSlug)
-                .toList();
+                .toEntityList(RecentAcSubmission.class);
     }
 }
