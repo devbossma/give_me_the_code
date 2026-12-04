@@ -25,8 +25,7 @@ public interface LeetCodeClient {
 
     /**
      * LeetCode's public problem catalog (what {@code leetcode.com/problemset/all} itself renders
-     * from). {@code difficulty} is {@code "EASY"}/{@code "MEDIUM"}/{@code "HARD"}, or {@code null}
-     * for no filter. Unlike the other list queries here, this one reports a real total count.
+     * from). Unlike the other list queries here, this one reports a real total count.
      */
-    LeetCodeProblemPage fetchProblems(String difficulty, int skip, int limit);
+    LeetCodeProblemPage fetchProblems(LeetCodeProblemFilter filter, int skip, int limit);
 }

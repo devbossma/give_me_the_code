@@ -162,7 +162,8 @@ class LeetCodeGraphQlClientTest {
                         ]}}}
                         """)));
 
-        LeetCodeProblemPage page = newClient().fetchProblems("HARD", 0, 20);
+        LeetCodeProblemPage page = newClient().fetchProblems(
+                new LeetCodeProblemFilter("HARD", null, null, null, null, null), 0, 20);
 
         assertThat(page.totalNum()).isEqualTo(996);
         assertThat(page.data()).hasSize(1);
@@ -173,7 +174,7 @@ class LeetCodeGraphQlClientTest {
     }
 
     @Test
-    void fetchProblemsOmitsTheDifficultyFilterWhenNoneIsGiven() {
+    void fetchProblemsOmitsEveryFilterWhenNoneIsGiven() {
         wireMock.stubFor(post(urlEqualTo("/"))
                 .withRequestBody(containing("problemsetQuestionList"))
                 .withRequestBody(containing("\"filters\":{}"))
@@ -181,9 +182,30 @@ class LeetCodeGraphQlClientTest {
                         {"data": {"questionList": {"totalNum": 3600, "data": []}}}
                         """)));
 
-        LeetCodeProblemPage page = newClient().fetchProblems(null, 0, 20);
+        LeetCodeProblemPage page = newClient().fetchProblems(LeetCodeProblemFilter.NONE, 0, 20);
 
         assertThat(page.totalNum()).isEqualTo(3600);
+    }
+
+    @Test
+    void fetchProblemsSendsTagsSearchPremiumAndSortWhenGiven() {
+        wireMock.stubFor(post(urlEqualTo("/"))
+                .withRequestBody(containing("problemsetQuestionList"))
+                .withRequestBody(containing("\"tags\":[\"dynamic-programming\"]"))
+                .withRequestBody(containing("\"searchKeywords\":\"two sum\""))
+                .withRequestBody(containing("\"premiumOnly\":true"))
+                .withRequestBody(containing("\"orderBy\":\"AC_RATE\""))
+                .withRequestBody(containing("\"sortOrder\":\"DESCENDING\""))
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("""
+                        {"data": {"questionList": {"totalNum": 1, "data": []}}}
+                        """)));
+
+        LeetCodeProblemFilter filter = new LeetCodeProblemFilter(null, List.of("dynamic-programming"),
+                "two sum", true, "AC_RATE", "DESCENDING");
+
+        LeetCodeProblemPage page = newClient().fetchProblems(filter, 0, 20);
+
+        assertThat(page.totalNum()).isEqualTo(1);
     }
 
     @Test

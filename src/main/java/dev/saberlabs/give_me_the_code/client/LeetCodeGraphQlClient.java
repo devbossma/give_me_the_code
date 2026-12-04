@@ -7,6 +7,7 @@ import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -145,14 +146,36 @@ public class LeetCodeGraphQlClient implements LeetCodeClient {
     @Override
     @Retryable(retryFor = {WebClientResponseException.class, GraphQlClientException.class}, maxAttempts = 3,
             backoff = @Backoff(delay = 500, multiplier = 2))
-    public LeetCodeProblemPage fetchProblems(String difficulty, int skip, int limit) {
-        Map<String, Object> filters = difficulty == null ? Map.of() : Map.of("difficulty", difficulty);
+    public LeetCodeProblemPage fetchProblems(LeetCodeProblemFilter filter, int skip, int limit) {
         return graphQlClient.document(PROBLEM_LIST_QUERY)
                 .variable("skip", skip)
                 .variable("limit", limit)
-                .variable("filters", filters)
+                .variable("filters", toFiltersMap(filter))
                 .retrieveSync("questionList")
                 .toEntity(LeetCodeProblemPage.class);
+    }
+
+    private static Map<String, Object> toFiltersMap(LeetCodeProblemFilter filter) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (filter.difficulty() != null) {
+            map.put("difficulty", filter.difficulty());
+        }
+        if (filter.tags() != null && !filter.tags().isEmpty()) {
+            map.put("tags", filter.tags());
+        }
+        if (filter.searchKeywords() != null && !filter.searchKeywords().isBlank()) {
+            map.put("searchKeywords", filter.searchKeywords());
+        }
+        if (filter.premiumOnly() != null) {
+            map.put("premiumOnly", filter.premiumOnly());
+        }
+        if (filter.orderBy() != null) {
+            map.put("orderBy", filter.orderBy());
+        }
+        if (filter.sortOrder() != null) {
+            map.put("sortOrder", filter.sortOrder());
+        }
+        return map;
     }
 
     private List<RecentAcSubmission> fetchRecentAcSubmissionsRaw(String leetcodeUsername, int limit) {

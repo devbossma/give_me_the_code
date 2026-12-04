@@ -11,10 +11,18 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * LeetCode's own public problem catalog ({@code leetcode.com/problemset/all}), not limited to
  * challenges this app has cached as a daily {@code Challenge} — browsing it doesn't require
  * having attempted anything, so there is nothing per-item to link to in this app's own API.
+ *
+ * <p>Sorting reuses Spring Data's own {@code ?sort=} query param (e.g. {@code ?sort=acRate,desc})
+ * instead of inventing a custom one: {@code Pageable} already parses it into {@code getSort()},
+ * which {@code LeetCodeProblemService} maps onto LeetCode's {@code orderBy}/{@code sortOrder}.
+ * Supported sort properties: {@code frontendQuestionId}, {@code acRate}, {@code difficulty},
+ * {@code frequency}, {@code solutionCount}.
  */
 @RestController
 @RequestMapping("/api/leetcode/problems")
@@ -27,9 +35,13 @@ public class LeetCodeProblemController {
     }
 
     @GetMapping
-    public PagedModel<ProblemDto> problems(@RequestParam(required = false) Difficulty difficulty,
-                                            @PageableDefault(size = 20) Pageable pageable) {
-        Page<ProblemDto> page = leetCodeProblemService.listProblems(difficulty, pageable);
+    public PagedModel<ProblemDto> problems(
+            @RequestParam(required = false) Difficulty difficulty,
+            @RequestParam(required = false) List<String> tags,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Boolean paidOnly,
+            @PageableDefault(size = 20) Pageable pageable) {
+        Page<ProblemDto> page = leetCodeProblemService.listProblems(difficulty, tags, search, paidOnly, pageable);
         var metadata = new PagedModel.PageMetadata(
                 page.getSize(), page.getNumber(), page.getTotalElements(), page.getTotalPages());
         return PagedModel.of(page.getContent(), metadata);
