@@ -4,6 +4,7 @@ import dev.saberlabs.give_me_the_code.controller.user.UserController;
 import dev.saberlabs.give_me_the_code.model.UserHistory;
 import dev.saberlabs.give_me_the_code.service.HistoryService;
 import dev.saberlabs.give_me_the_code.service.UserService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+@Tag(name = "History", description = "Recording attempts at challenges, and the caller's own history/stats")
 @RestController
 @RequestMapping("/api/history")
 public class HistoryController {

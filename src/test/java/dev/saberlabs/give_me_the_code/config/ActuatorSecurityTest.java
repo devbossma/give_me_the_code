@@ -22,4 +22,17 @@ class ActuatorSecurityTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/actuator/info"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void theOpenApiSpecIsPubliclyReachableWithNoToken() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/auth/register']").exists());
+    }
+
+    @Test
+    void swaggerUiIsPubliclyReachableWithNoToken() throws Exception {
+        mockMvc.perform(get("/swagger-ui/index.html"))
+                .andExpect(status().isOk());
+    }
 }

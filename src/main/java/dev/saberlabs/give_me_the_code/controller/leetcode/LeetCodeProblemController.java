@@ -2,6 +2,7 @@ package dev.saberlabs.give_me_the_code.controller.leetcode;
 
 import dev.saberlabs.give_me_the_code.model.Difficulty;
 import dev.saberlabs.give_me_the_code.service.LeetCodeProblemService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -24,6 +25,7 @@ import java.util.List;
  * Supported sort properties: {@code frontendQuestionId}, {@code acRate}, {@code difficulty},
  * {@code frequency}, {@code solutionCount}.
  */
+@Tag(name = "LeetCode Problems", description = "LeetCode's public problem catalog: filter, search, and sort")
 @RestController
 @RequestMapping("/api/leetcode/problems")
 public class LeetCodeProblemController {

@@ -4,6 +4,7 @@ import dev.saberlabs.give_me_the_code.model.Challenge;
 import dev.saberlabs.give_me_the_code.repository.ChallengeRepository;
 import dev.saberlabs.give_me_the_code.service.ChallengeSyncService;
 import dev.saberlabs.give_me_the_code.service.ResourceNotFoundException;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.concurrent.CompletableFuture;
 
+@Tag(name = "Challenges", description = "Today's daily LeetCode challenge, and lookups by id")
 @RestController
 @RequestMapping("/api/challenges")
 public class ChallengeController {

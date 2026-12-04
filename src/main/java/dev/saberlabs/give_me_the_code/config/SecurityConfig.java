@@ -45,6 +45,9 @@ public class SecurityConfig {
                         // Only health, not the full actuator surface (info, etc. stay behind auth):
                         // a container/load-balancer health check can't carry a bearer token.
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Docs are public read access to the API's shape, not to any data; the
+                        // data itself still needs a real token, enforced by every endpoint below.
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(eh -> eh.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

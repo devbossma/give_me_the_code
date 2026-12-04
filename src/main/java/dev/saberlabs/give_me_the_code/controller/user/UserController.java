@@ -4,6 +4,7 @@ import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressContro
 import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressDto;
 import dev.saberlabs.give_me_the_code.service.LeetCodeProgressService;
 import dev.saberlabs.give_me_the_code.service.UserService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +24,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
  * changed afterward — every other response that would benefit from one but doesn't have one
  * links back here rather than failing.
  */
+@Tag(name = "Me", description = "The caller's own profile: linking a LeetCode username and checking real progress")
 @RestController
 @RequestMapping("/api/me")
 public class UserController {

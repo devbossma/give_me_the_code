@@ -81,6 +81,15 @@
             <artifactId>caffeine</artifactId>
         </dependency>
 
+        <!-- Auto-generates the OpenAPI spec from the existing controllers and serves Swagger UI
+             for exploring/trying the API, instead of hand-writing either. -->
+        <!-- Source: https://mvnrepository.com/artifact/org.springdoc/springdoc-openapi-starter-webmvc-ui -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.2.1</version>
+        </dependency>
+
         <!-- @Retryable on the LeetCode fetch, so a transient failure/429 backs off and retries
              before falling back to the last cached challenge, rather than failing the whole call.
              No separate "starter-aop" artifact exists in Spring Boot 4: plain Spring AOP (JDK

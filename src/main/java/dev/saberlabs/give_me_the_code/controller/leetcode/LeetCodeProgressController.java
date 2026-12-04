@@ -1,6 +1,7 @@
 package dev.saberlabs.give_me_the_code.controller.leetcode;
 
 import dev.saberlabs.give_me_the_code.service.LeetCodeProgressService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
  * LeetCode's own public-profile information (no LeetCode-side auth needed for it), so the only
  * access control here is that the caller must already be authenticated against this API.
  */
+@Tag(name = "LeetCode Users", description = "Public LeetCode progress/recent-submissions for any username")
 @RestController
 @RequestMapping("/api/leetcode/users")
 public class LeetCodeProgressController {
