@@ -41,7 +41,7 @@ class UserServiceTest {
         when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.getByUsername("ghost"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -82,6 +82,6 @@ class UserServiceTest {
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> userService.requireLinkedLeetCodeUsername("alice"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(LeetCodeUsernameNotLinkedException.class);
     }
 }

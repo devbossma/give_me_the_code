@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -89,10 +90,40 @@ class UserControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void myLeetCodeProgressFailsWithoutALinkedUsername() throws Exception {
+    void myLeetCodeProgressIsAConflictWithoutALinkedUsernameRatherThanANotFound() throws Exception {
         String token = registerAndGetToken("carlos", "carlos@example.com", null);
 
         mockMvc.perform(get("/api/me/leetcode-progress").header("Authorization", "Bearer " + token))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void linkingWithAMalformedJsonBodyIsABadRequest() throws Exception {
+        String token = registerAndGetToken("dmitri", "dmitri@example.com", null);
+
+        mockMvc.perform(patch("/api/me/leetcode-username")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-valid-json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void linkingWithAnUnsupportedContentTypeIsAnUnsupportedMediaType() throws Exception {
+        String token = registerAndGetToken("elena", "elena@example.com", null);
+
+        mockMvc.perform(patch("/api/me/leetcode-username")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("real-elena-on-leetcode"))
+                .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void aDisallowedHttpMethodOnMeIsAMethodNotAllowed() throws Exception {
+        String token = registerAndGetToken("felix", "felix@example.com", null);
+
+        mockMvc.perform(delete("/api/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isMethodNotAllowed());
     }
 }

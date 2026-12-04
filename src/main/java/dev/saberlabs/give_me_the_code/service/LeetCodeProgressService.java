@@ -34,7 +34,7 @@ public class LeetCodeProgressService {
     public LeetCodeProgressDto progressFor(String leetcodeUsername) {
         List<LeetCodeDifficultyCount> counts = leetCodeClient.fetchSolvedCounts(leetcodeUsername);
         if (counts.isEmpty()) {
-            throw new IllegalArgumentException("No such LeetCode user: " + leetcodeUsername);
+            throw new ResourceNotFoundException("No such LeetCode user: " + leetcodeUsername);
         }
         return new LeetCodeProgressDto(leetcodeUsername,
                 countFor(counts, "Easy"), countFor(counts, "Medium"), countFor(counts, "Hard"),

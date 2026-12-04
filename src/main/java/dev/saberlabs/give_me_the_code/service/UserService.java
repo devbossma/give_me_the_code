@@ -17,7 +17,7 @@ public class UserService {
 
     public User getByUsername(String username) {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("No such user: " + username));
+                .orElseThrow(() -> new ResourceNotFoundException("No such user: " + username));
     }
 
     public boolean hasLinkedLeetCodeUsername(String username) {
@@ -28,7 +28,7 @@ public class UserService {
     public String requireLinkedLeetCodeUsername(String username) {
         String leetcodeUsername = getByUsername(username).getLeetcodeUsername();
         if (leetcodeUsername == null) {
-            throw new IllegalArgumentException(
+            throw new LeetCodeUsernameNotLinkedException(
                     "No LeetCode username linked yet; add one via PATCH /api/me/leetcode-username");
         }
         return leetcodeUsername;

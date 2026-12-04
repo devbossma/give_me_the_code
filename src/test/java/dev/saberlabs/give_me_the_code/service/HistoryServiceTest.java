@@ -123,7 +123,7 @@ class HistoryServiceTest {
         when(challengeRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> historyService.recordAttempt("alice", new RecordAttemptRequest(999L, true)))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

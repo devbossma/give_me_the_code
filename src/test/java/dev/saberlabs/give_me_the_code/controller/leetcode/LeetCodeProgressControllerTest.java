@@ -95,4 +95,24 @@ class LeetCodeProgressControllerTest extends AbstractIntegrationTest {
                 limitCaptor.capture());
         org.assertj.core.api.Assertions.assertThat(limitCaptor.getValue()).isEqualTo(100);
     }
+
+    @Test
+    void aNonNumericLimitIsABadRequestNotAServerError() throws Exception {
+        String token = registerAndGetToken("csaba", "csaba@example.com", null);
+
+        mockMvc.perform(get("/api/leetcode/users/real-leetcoder/recent-submissions")
+                        .param("limit", "not-a-number")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aDisallowedHttpMethodOnProgressIsAMethodNotAllowed() throws Exception {
+        String token = registerAndGetToken("deja", "deja@example.com", null);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/leetcode/users/real-leetcoder/progress")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isMethodNotAllowed());
+    }
 }

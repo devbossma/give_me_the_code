@@ -97,4 +97,14 @@ class LeetCodeProblemControllerTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/leetcode/problems"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void anInvalidDifficultyValueIsABadRequestNotAServerError() throws Exception {
+        String token = registerAndGetToken("beatriz", "beatriz@example.com", null);
+
+        mockMvc.perform(get("/api/leetcode/problems")
+                        .param("difficulty", "NOT_A_DIFFICULTY")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+    }
 }

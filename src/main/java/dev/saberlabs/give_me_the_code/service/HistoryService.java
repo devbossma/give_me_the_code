@@ -42,7 +42,7 @@ public class HistoryService {
     public UserHistory recordAttempt(String username, RecordAttemptRequest request) {
         User user = findUser(username);
         Challenge challenge = challengeRepository.findById(request.challengeId())
-                .orElseThrow(() -> new IllegalArgumentException("No such challenge: " + request.challengeId()));
+                .orElseThrow(() -> new ResourceNotFoundException("No such challenge: " + request.challengeId()));
 
         Boolean verified = null;
         if (request.success() && user.getLeetcodeUsername() != null) {
@@ -78,6 +78,6 @@ public class HistoryService {
 
     private User findUser(String username) {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("No such user: " + username));
+                .orElseThrow(() -> new ResourceNotFoundException("No such user: " + username));
     }
 }

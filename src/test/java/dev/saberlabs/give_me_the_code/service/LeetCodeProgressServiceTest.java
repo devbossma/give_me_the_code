@@ -51,7 +51,7 @@ class LeetCodeProgressServiceTest {
         when(leetCodeClient.fetchSolvedCounts("ghost")).thenReturn(List.of());
 
         assertThatThrownBy(() -> leetCodeProgressService.progressFor("ghost"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

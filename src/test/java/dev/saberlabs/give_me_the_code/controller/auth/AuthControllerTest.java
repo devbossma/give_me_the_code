@@ -99,4 +99,26 @@ class AuthControllerTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/this-path-does-not-exist").header("Authorization", "Bearer not-a-real-token"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void registeringWithAMalformedJsonBodyIsABadRequestNotAServerError() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-valid-json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void registeringWithAnUnsupportedContentTypeIsAnUnsupportedMediaType() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("username=gina"))
+                .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void aDisallowedHttpMethodOnRegisterIsAMethodNotAllowed() throws Exception {
+        mockMvc.perform(get("/api/auth/register"))
+                .andExpect(status().isMethodNotAllowed());
+    }
 }

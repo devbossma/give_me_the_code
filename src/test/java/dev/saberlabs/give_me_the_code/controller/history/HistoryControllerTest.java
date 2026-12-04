@@ -121,4 +121,24 @@ class HistoryControllerTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.add-leetcode-username").doesNotExist());
     }
+
+    @Test
+    void recordingWithAMalformedJsonBodyIsABadRequestNotAServerError() throws Exception {
+        String token = registerAndGetToken("tariq", "tariq@example.com", null);
+
+        mockMvc.perform(post("/api/history")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-valid-json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aDisallowedHttpMethodOnHistoryIsAMethodNotAllowed() throws Exception {
+        String token = registerAndGetToken("ursula", "ursula@example.com", null);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/history")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isMethodNotAllowed());
+    }
 }

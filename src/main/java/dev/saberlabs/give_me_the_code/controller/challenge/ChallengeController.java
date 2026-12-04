@@ -3,6 +3,7 @@ package dev.saberlabs.give_me_the_code.controller.challenge;
 import dev.saberlabs.give_me_the_code.model.Challenge;
 import dev.saberlabs.give_me_the_code.repository.ChallengeRepository;
 import dev.saberlabs.give_me_the_code.service.ChallengeSyncService;
+import dev.saberlabs.give_me_the_code.service.ResourceNotFoundException;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,7 +53,7 @@ public class ChallengeController {
     @GetMapping("/{id}")
     public EntityModel<ChallengeDto> byId(@PathVariable Long id) {
         Challenge challenge = challengeRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("No such challenge: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("No such challenge: " + id));
         return challengeModelAssembler.toModel(challenge);
     }
 }

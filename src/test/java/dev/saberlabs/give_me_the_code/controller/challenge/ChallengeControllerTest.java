@@ -55,4 +55,21 @@ class ChallengeControllerTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/challenges/{id}", 999_999L).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void byIdWithANonNumericIdIsABadRequestNotAServerError() throws Exception {
+        String token = registerAndGetToken("judith", "judith@example.com", null);
+
+        mockMvc.perform(get("/api/challenges/{id}", "not-a-number").header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aDisallowedHttpMethodOnDailyIsAMethodNotAllowed() throws Exception {
+        String token = registerAndGetToken("keiko", "keiko@example.com", null);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/challenges/daily")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isMethodNotAllowed());
+    }
 }
