@@ -6,6 +6,7 @@ import dev.saberlabs.give_me_the_code.client.LeetCodeProblemPage;
 import dev.saberlabs.give_me_the_code.client.LeetCodeProblemSummary;
 import dev.saberlabs.give_me_the_code.controller.leetcode.ProblemDto;
 import dev.saberlabs.give_me_the_code.model.Difficulty;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +48,9 @@ public class LeetCodeProblemService {
         this.leetCodeClient = leetCodeClient;
     }
 
+    /** Cached: the catalog itself barely changes minute to minute, unlike a user's own activity. */
+    @Cacheable(cacheNames = "leetCodeProblems",
+            key = "#difficulty + ':' + #tags + ':' + #search + ':' + #paidOnly + ':' + #pageable")
     public Page<ProblemDto> listProblems(Difficulty difficulty, List<String> tags, String search,
                                           Boolean paidOnly, Pageable pageable) {
         int limit = Math.min(pageable.getPageSize(), MAX_PAGE_SIZE);

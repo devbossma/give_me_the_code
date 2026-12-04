@@ -1,5 +1,6 @@
 package dev.saberlabs.give_me_the_code.security;
 
+import dev.saberlabs.give_me_the_code.config.SecurityJwtProperties;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ class JwtServiceTest {
     private static final String SECRET =
             Base64.getEncoder().encodeToString("unit-test-jwt-secret-key-at-least-32-bytes!!".getBytes());
 
-    private final JwtService jwtService = new JwtService(SECRET, 60);
+    private final JwtService jwtService = new JwtService(new SecurityJwtProperties(SECRET, 60));
 
     @Test
     void aGeneratedTokenCarriesTheUsernameAsItsSubjectAndValidates() {
@@ -32,7 +33,7 @@ class JwtServiceTest {
 
     @Test
     void anExpiredTokenDoesNotValidate() {
-        JwtService shortLived = new JwtService(SECRET, 0);
+        JwtService shortLived = new JwtService(new SecurityJwtProperties(SECRET, 0));
         String token = shortLived.generateToken("alice");
 
         assertThat(shortLived.isValid(token, "alice")).isFalse();

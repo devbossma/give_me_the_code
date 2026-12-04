@@ -5,6 +5,7 @@ import dev.saberlabs.give_me_the_code.client.LeetCodeDifficultyCount;
 import dev.saberlabs.give_me_the_code.client.RecentAcSubmission;
 import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressDto;
 import dev.saberlabs.give_me_the_code.controller.leetcode.RecentSubmissionDto;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -31,6 +32,11 @@ public class LeetCodeProgressService {
         this.leetCodeClient = leetCodeClient;
     }
 
+    /**
+     * Cached: this is a live call to the real, rate-limited LeetCode API on every cache miss, and
+     * a user's solved-count breakdown has no reason to be re-fetched on every single request.
+     */
+    @Cacheable(cacheNames = "leetCodeProgress", key = "#leetcodeUsername")
     public LeetCodeProgressDto progressFor(String leetcodeUsername) {
         List<LeetCodeDifficultyCount> counts = leetCodeClient.fetchSolvedCounts(leetcodeUsername);
         if (counts.isEmpty()) {
@@ -41,6 +47,7 @@ public class LeetCodeProgressService {
                 countFor(counts, "All"));
     }
 
+    @Cacheable(cacheNames = "leetCodeRecentSubmissions", key = "#leetcodeUsername + ':' + #limit")
     public List<RecentSubmissionDto> recentSubmissionsFor(String leetcodeUsername, int limit) {
         int bounded = Math.clamp(limit, 1, MAX_RECENT_SUBMISSIONS);
         return leetCodeClient.fetchRecentAcSubmissions(leetcodeUsername, bounded).stream()

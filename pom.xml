@@ -63,6 +63,23 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- /actuator/health, surfaced publicly for Docker/load-balancer health checks. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- @Cacheable for the LeetCode-passthrough endpoints (progress, recent-submissions,
+             problems): unlike the daily Challenge, which is DB-cached, these had no caching at
+             all and were hitting the real, rate-limited LeetCode API on every single call. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+        <!-- Source: https://mvnrepository.com/artifact/com.github.ben-manes.caffeine/caffeine -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
 
         <!-- @Retryable on the LeetCode fetch, so a transient failure/429 backs off and retries
              before falling back to the last cached challenge, rather than failing the whole call.

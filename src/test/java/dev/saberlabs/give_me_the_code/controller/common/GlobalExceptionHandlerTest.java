@@ -12,6 +12,7 @@ import org.springframework.http.HttpInputMessage;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -41,17 +42,17 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void usernameTakenBecomesAConflict() {
-        ResponseEntity<ApiError> response = handler.handleConflict(
+        ResponseEntity<ProblemDetail> response = handler.handleConflict(
                 new UsernameAlreadyTakenException("alice"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getBody().message()).contains("alice");
-        assertThat(response.getBody().path()).isEqualTo("/api/auth/register");
+        assertThat(response.getBody().getDetail()).contains("alice");
+        assertThat(response.getBody().getInstance().toString()).isEqualTo("/api/auth/register");
     }
 
     @Test
     void emailTakenBecomesAConflict() {
-        ResponseEntity<ApiError> response = handler.handleConflict(
+        ResponseEntity<ProblemDetail> response = handler.handleConflict(
                 new EmailAlreadyTakenException("a@b.com"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -59,7 +60,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void aMissingLeetCodeLinkBecomesAConflictRatherThanANotFound() {
-        ResponseEntity<ApiError> response = handler.handleMissingPrecondition(
+        ResponseEntity<ProblemDetail> response = handler.handleMissingPrecondition(
                 new LeetCodeUsernameNotLinkedException("No LeetCode username linked yet"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -67,19 +68,19 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void badCredentialsAndUnknownUsernameBothBecomeTheSameGenericUnauthorizedMessage() {
-        ResponseEntity<ApiError> fromBadCredentials =
+        ResponseEntity<ProblemDetail> fromBadCredentials =
                 handler.handleBadCredentials(new BadCredentialsException("bad"), request);
-        ResponseEntity<ApiError> fromUnknownUser =
+        ResponseEntity<ProblemDetail> fromUnknownUser =
                 handler.handleBadCredentials(new UsernameNotFoundException("no such user"), request);
 
         assertThat(fromBadCredentials.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(fromUnknownUser.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(fromBadCredentials.getBody().message()).isEqualTo(fromUnknownUser.getBody().message());
+        assertThat(fromBadCredentials.getBody().getDetail()).isEqualTo(fromUnknownUser.getBody().getDetail());
     }
 
     @Test
     void accessDeniedBecomesAForbidden() {
-        ResponseEntity<ApiError> response = handler.handleAccessDenied(
+        ResponseEntity<ProblemDetail> response = handler.handleAccessDenied(
                 new AccessDeniedException("denied"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -87,7 +88,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void aConstraintViolationBecomesABadRequest() {
-        ResponseEntity<ApiError> response = handler.handleConstraintViolation(
+        ResponseEntity<ProblemDetail> response = handler.handleConstraintViolation(
                 new ConstraintViolationException("ignored", Set.of()), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -99,19 +100,19 @@ class GlobalExceptionHandlerTest {
         MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException(
                 "NOT_A_DIFFICULTY", null, "difficulty", parameter, new IllegalArgumentException());
 
-        ResponseEntity<ApiError> response = handler.handleTypeMismatch(ex, request);
+        ResponseEntity<ProblemDetail> response = handler.handleTypeMismatch(ex, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().message()).contains("difficulty").contains("NOT_A_DIFFICULTY");
+        assertThat(response.getBody().getDetail()).contains("difficulty").contains("NOT_A_DIFFICULTY");
     }
 
     @Test
     void aMissingRequiredParameterBecomesABadRequestNamingIt() {
-        ResponseEntity<ApiError> response = handler.handleMissingParameter(
+        ResponseEntity<ProblemDetail> response = handler.handleMissingParameter(
                 new MissingServletRequestParameterException("username", "String"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().message()).contains("username");
+        assertThat(response.getBody().getDetail()).contains("username");
     }
 
     @Test
@@ -119,15 +120,15 @@ class GlobalExceptionHandlerTest {
         HttpMessageNotReadableException ex = new HttpMessageNotReadableException(
                 "Jackson internals: line 1 column 2", mock(HttpInputMessage.class));
 
-        ResponseEntity<ApiError> response = handler.handleMalformedBody(ex, request);
+        ResponseEntity<ProblemDetail> response = handler.handleMalformedBody(ex, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody().message()).doesNotContain("Jackson internals");
+        assertThat(response.getBody().getDetail()).doesNotContain("Jackson internals");
     }
 
     @Test
     void aDisallowedHttpMethodBecomesAMethodNotAllowed() {
-        ResponseEntity<ApiError> response = handler.handleMethodNotAllowed(
+        ResponseEntity<ProblemDetail> response = handler.handleMethodNotAllowed(
                 new HttpRequestMethodNotSupportedException("DELETE", List.of("GET", "POST")), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
@@ -135,7 +136,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void anUnsupportedContentTypeBecomesAnUnsupportedMediaType() {
-        ResponseEntity<ApiError> response = handler.handleUnsupportedMediaType(
+        ResponseEntity<ProblemDetail> response = handler.handleUnsupportedMediaType(
                 new HttpMediaTypeNotSupportedException(MediaType.TEXT_PLAIN, List.of(MediaType.APPLICATION_JSON)),
                 request);
 
@@ -144,16 +145,16 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void aMissingResourceBecomesANotFound() {
-        ResponseEntity<ApiError> response = handler.handleResourceNotFound(
+        ResponseEntity<ProblemDetail> response = handler.handleResourceNotFound(
                 new ResourceNotFoundException("No such challenge: 999"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(response.getBody().message()).contains("999");
+        assertThat(response.getBody().getDetail()).contains("999");
     }
 
     @Test
     void anUnmappedUrlIsANotFoundRatherThanASeverError() {
-        ResponseEntity<ApiError> response = handler.handleNoResourceFound(
+        ResponseEntity<ProblemDetail> response = handler.handleNoResourceFound(
                 new NoResourceFoundException(HttpMethod.GET, "/api/whatever", "no handler"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -161,10 +162,10 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void anUnexpectedExceptionBecomesAGenericFiveHundredWithNoLeakedDetail() {
-        ResponseEntity<ApiError> response = handler.handleUnexpected(
+        ResponseEntity<ProblemDetail> response = handler.handleUnexpected(
                 new RuntimeException("some internal secret detail"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(response.getBody().message()).doesNotContain("internal secret detail");
+        assertThat(response.getBody().getDetail()).doesNotContain("internal secret detail");
     }
 }

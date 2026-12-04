@@ -35,7 +35,7 @@ class AuthControllerTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerBody("bob", "someone-else@example.com")))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Username already taken: bob"));
+                .andExpect(jsonPath("$.detail").value("Username already taken: bob"));
     }
 
     @Test
