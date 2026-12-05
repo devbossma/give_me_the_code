@@ -1,0 +1,593 @@
+{
+  "info": {
+    "_postman_id": "8f3b2a10-6c2e-4a9e-9d7a-1a2b3c4d5e6f",
+    "name": "Give Me The Code",
+    "description": "A REST API that tracks daily LeetCode challenge attempts, backed by LeetCode's own public GraphQL endpoint (consumed server-side, never exposed as GraphQL to callers here).\n\n**Getting started**\n1. Run `Auth > Register` once (or `Auth > Login` if you already have an account). Either one automatically saves the returned token into the `bearerToken` collection variable - every other request in this collection is already set to send it as a Bearer token.\n2. Run `Challenges > Get Daily Challenge` once to populate `challengeId`, used by `History > Record Attempt`.\n3. `Me > Link LeetCode Username` defaults to `Sabcoding`, a real public LeetCode account confirmed working against the live API - change the `leetcodeUsername` variable to your own if you want to link yours instead.\n\n**Folders**\n- `Auth`, `Challenges`, `History`, `Me`, `LeetCode Users`, `LeetCode Problems` mirror the API's own tags (see `/v3/api-docs` or `/swagger-ui.html` on a running instance).\n- `Error Handling Examples` deliberately provokes the documented failure cases (bad input, missing auth, a missing precondition, an unknown resource) and asserts the exact status code each one returns.\n- `Docs & Health` hits the two endpoints that stay public with no token: the OpenAPI spec and the health check.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{bearerToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "bearerToken", "value": "", "type": "string" },
+    { "key": "challengeId", "value": "", "type": "string" },
+    { "key": "leetcodeUsername", "value": "Sabcoding", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo_{{$timestamp}}\",\n  \"password\": \"hunter2222\",\n  \"email\": \"demo_{{$timestamp}}@example.com\",\n  \"leetcodeUsername\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "leetcodeUsername is optional at registration - it can always be added later via Me > Link LeetCode Username. The username/email use {{$timestamp}} so this request can be re-run without a 409 Conflict."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Response carries a bearer token\", function () {",
+                  "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('bearerToken', json.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"hunter2222\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Set the `username` variable to an account you already registered (e.g. via the Register request above) before running this."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.collectionVariables.set('bearerToken', json.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Challenges",
+      "item": [
+        {
+          "name": "Get Daily Challenge",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/challenges/daily",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "challenges", "daily"]
+            },
+            "description": "Served from this app's own database cache (refreshed daily, with a startup warm-up); falls back to a live LeetCode call only on a cache miss. Async on the server, transparent to the client."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.id) {",
+                  "    pm.collectionVariables.set('challengeId', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Challenge By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/challenges/{{challengeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "challenges", "{{challengeId}}"]
+            },
+            "description": "{{challengeId}} is this app's own internal row id (set automatically by Get Daily Challenge above), not LeetCode's own question id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "History",
+      "item": [
+        {
+          "name": "Record Attempt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": {{challengeId}},\n  \"success\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/history",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "history"]
+            },
+            "description": "Always 201 Created: this is an append-only attempt log, not an upsert, so every call creates a new, distinct history row even for the same challenge. If the caller has a linked LeetCode username, a success is independently cross-checked against that account's public recent-submissions list (verifiedAgainstLeetCode); it never overrides the self-report."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My History (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/history/me?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "history", "me"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            },
+            "description": "Genuinely paginated against this app's own database (real totalElements/totalPages), unlike the LeetCode-passthrough endpoints below. Standard Spring Data params: page, size, and sort (e.g. sort=attemptedAt,desc)."
+          }
+        },
+        {
+          "name": "My Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/history/me/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "history", "me", "stats"]
+            },
+            "description": "attempted/succeeded/failed counts across every attempt this caller has recorded. Carries an add-leetcode-username link if no LeetCode account is linked yet (see Error Handling Examples)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Me",
+      "item": [
+        {
+          "name": "My Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me"]
+            }
+          }
+        },
+        {
+          "name": "Link LeetCode Username",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leetcodeUsername\": \"{{leetcodeUsername}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/leetcode-username",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "leetcode-username"]
+            },
+            "description": "Can be called again later to change it - it's a PATCH, not a one-time set. leetcodeUsername is never verified to actually exist on LeetCode at link time; an unrecognized one just means later verification/progress lookups will come back empty."
+          }
+        },
+        {
+          "name": "My LeetCode Progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/leetcode-progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "leetcode-progress"]
+            },
+            "description": "Convenience for the caller's own linked account: resolves to the same lookup as LeetCode Users > Public Progress, just using whichever username is currently linked. Run Me > Link LeetCode Username first, or this returns 409 (see Error Handling Examples)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "LeetCode Users",
+      "item": [
+        {
+          "name": "Public Progress (Any Username)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leetcode/users/{{leetcodeUsername}}/progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leetcode", "users", "{{leetcodeUsername}}", "progress"]
+            },
+            "description": "Works for ANY LeetCode username, not just the caller's own linked one - this is LeetCode's own public profile data, no LeetCode-side login needed. Cached server-side for 5 minutes (Caffeine), so a repeat call is near-instant instead of a fresh LeetCode round trip."
+          }
+        },
+        {
+          "name": "Recent Submissions (Any Username)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leetcode/users/{{leetcodeUsername}}/recent-submissions?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leetcode", "users", "{{leetcodeUsername}}", "recent-submissions"],
+              "query": [{ "key": "limit", "value": "20" }]
+            },
+            "description": "A CollectionModel, not a PagedModel: LeetCode's own API takes only a limit (clamped server-side to 100), with no offset or total count to page against. Can genuinely be empty if the account has no recent activity on LeetCode."
+          }
+        }
+      ]
+    },
+    {
+      "name": "LeetCode Problems",
+      "item": [
+        {
+          "name": "List All Problems",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leetcode/problems?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leetcode", "problems"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            },
+            "description": "LeetCode's full public problem catalog, genuinely paginated (a real totalElements from LeetCode's own questionList, unlike the recent-submissions endpoint above)."
+          }
+        },
+        {
+          "name": "Filter + Sort (Hard, by acceptance rate desc)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leetcode/problems?difficulty=HARD&sort=acRate,desc&page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leetcode", "problems"],
+              "query": [
+                { "key": "difficulty", "value": "HARD" },
+                { "key": "sort", "value": "acRate,desc" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            },
+            "description": "All supported filters: difficulty (EASY/MEDIUM/HARD), tags (comma-separated topic slugs, e.g. dynamic-programming), search (free text), paidOnly (true/false). Sorting reuses Spring's own ?sort= param - supported properties: frontendQuestionId, acRate, difficulty, frequency, solutionCount."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Error Handling Examples",
+      "description": "Every one of these was provoked for real against a running instance while building this API, not assumed from the exception's name - see the GlobalExceptionHandler and its tests in the repo.",
+      "item": [
+        {
+          "name": "Unauthenticated Request -> 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me"]
+            },
+            "description": "No Authorization header at all on an endpoint that requires one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate Username -> 409",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo_duplicate\",\n  \"password\": \"hunter2222\",\n  \"email\": \"first_{{$timestamp}}@example.com\",\n  \"leetcodeUsername\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Run this request TWICE in a row: the first call registers 'demo_duplicate' (201), the second hits the same username again and gets 409."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 409) {",
+                  "    pm.test(\"Second call is 409 Conflict\", function () {",
+                  "        pm.response.to.have.status(409);",
+                  "    });",
+                  "    pm.test(\"ProblemDetail names the taken username\", function () {",
+                  "        pm.expect(pm.response.json().detail).to.include('demo_duplicate');",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"First call is 201 Created (run again to see the 409)\", function () {",
+                  "        pm.response.to.have.status(201);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Email -> 400",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"demo_{{$timestamp}}\",\n  \"password\": \"hunter2222\",\n  \"email\": \"not-an-email\",\n  \"leetcodeUsername\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Bean validation (@Email) failure on the request body."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Difficulty Value -> 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leetcode/problems?difficulty=NOT_A_DIFFICULTY",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leetcode", "problems"],
+              "query": [{ "key": "difficulty", "value": "NOT_A_DIFFICULTY" }]
+            },
+            "description": "A query param that can't be converted to the Difficulty enum (MethodArgumentTypeMismatchException). Was a real 500 bug before this was fixed - see the commit history."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request, not 500\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Non-Numeric Challenge Id -> 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/challenges/not-a-number",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "challenges", "not-a-number"]
+            },
+            "description": "A path variable that can't convert to Long. Was also a real 500 bug before the fix."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400 Bad Request, not 500\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown Challenge Id -> 404",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeId\": 999999999,\n  \"success\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/history",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "history"]
+            },
+            "description": "A syntactically valid id that simply doesn't exist (ResourceNotFoundException)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "LeetCode Progress With No Linked Account -> 409",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/leetcode-progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "leetcode-progress"]
+            },
+            "description": "Run this with a freshly registered account that has never called Me > Link LeetCode Username. 409, not 404: the /me/leetcode-progress resource exists, it's just missing a precondition (LeetCodeUsernameNotLinkedException)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Docs & Health",
+      "description": "The only endpoints besides /api/auth/** that stay public with no bearer token.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "health"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Status is UP\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('UP');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI Spec",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v3", "api-docs"]
+            },
+            "description": "The machine-readable spec this whole collection was written against. Human-readable version: {{baseUrl}}/swagger-ui.html"
+          }
+        }
+      ]
+    }
+  ]
+}
