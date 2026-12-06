@@ -1,6 +1,7 @@
 package dev.saberlabs.give_me_the_code.controller.common;
 
 import dev.saberlabs.give_me_the_code.service.EmailAlreadyTakenException;
+import dev.saberlabs.give_me_the_code.service.LeetCodeUsernameAlreadyLinkedException;
 import dev.saberlabs.give_me_the_code.service.LeetCodeUsernameNotLinkedException;
 import dev.saberlabs.give_me_the_code.service.ResourceNotFoundException;
 import dev.saberlabs.give_me_the_code.service.UsernameAlreadyTakenException;
@@ -64,6 +65,16 @@ class GlobalExceptionHandlerTest {
                 new LeetCodeUsernameNotLinkedException("No LeetCode username linked yet"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void aLeetCodeUsernameAlreadyLinkedToAnotherAccountBecomesAConflict() {
+        ResponseEntity<ProblemDetail> response = handler.handleConflict(
+                new LeetCodeUsernameAlreadyLinkedException("LeetCode username already linked to another account: x"),
+                request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody().getDetail()).contains("x");
     }
 
     @Test

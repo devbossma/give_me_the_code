@@ -4,6 +4,7 @@ import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressContro
 import dev.saberlabs.give_me_the_code.controller.leetcode.LeetCodeProgressDto;
 import dev.saberlabs.give_me_the_code.service.LeetCodeProgressService;
 import dev.saberlabs.give_me_the_code.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.hateoas.EntityModel;
@@ -45,6 +46,12 @@ public class UserController {
         return userProfileModelAssembler.toModel(userService.getByUsername(principal.getUsername()));
     }
 
+    @Operation(summary = "Link (or change) the LeetCode username this account claims",
+            description = "LeetCode has no official account-linking/OAuth API, so this is never "
+                    + "verified against LeetCode itself - any username can be claimed on good "
+                    + "faith. The one thing this does enforce: the same leetcodeUsername can't be "
+                    + "linked to two different accounts of this app at once (409 Conflict if it "
+                    + "already is). Re-linking the same value to your own account is always fine.")
     @PatchMapping("/leetcode-username")
     public EntityModel<UserProfileDto> linkLeetCodeUsername(@AuthenticationPrincipal UserDetails principal,
                                                               @Valid @RequestBody LinkLeetCodeUsernameRequest request) {

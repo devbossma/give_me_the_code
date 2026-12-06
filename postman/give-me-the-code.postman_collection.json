@@ -15,7 +15,9 @@
     { "key": "bearerToken", "value": "", "type": "string" },
     { "key": "challengeId", "value": "", "type": "string" },
     { "key": "leetcodeUsername", "value": "Sabcoding", "type": "string" },
-    { "key": "noLinkToken", "value": "", "type": "string" }
+    { "key": "noLinkToken", "value": "", "type": "string" },
+    { "key": "conflictHandle", "value": "", "type": "string" },
+    { "key": "conflictToken", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -247,7 +249,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "me", "leetcode-username"]
             },
-            "description": "Can be called again later to change it - it's a PATCH, not a one-time set. leetcodeUsername is never verified to actually exist on LeetCode at link time; an unrecognized one just means later verification/progress lookups will come back empty."
+            "description": "Can be called again later to change it - it's a PATCH, not a one-time set. LeetCode has no official account-linking/OAuth API, so this is NEVER verified against LeetCode itself - any username can be claimed on good faith, and an unrecognized one just means later verification/progress lookups come back empty. The one thing this app does enforce: the same leetcodeUsername can't be linked to two different accounts of this app at once (see Error Handling Examples > LeetCode Username Already Linked -> 409)."
           }
         },
         {
@@ -574,6 +576,88 @@
                 "exec": [
                   "pm.test(\"Status is 409 Conflict\", function () {",
                   "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "LeetCode Username Already Linked -> 409",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{conflictToken}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leetcodeUsername\": \"{{conflictHandle}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/me/leetcode-username",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "me", "leetcode-username"]
+            },
+            "description": "The pre-request script registers two fresh, throwaway accounts, links a freshly generated handle to the first one, then uses the second account's token here to try to claim that same handle. LeetCode has no official account-linking API, so this app can't verify ownership either way - the one thing it CAN and does enforce is that two different accounts here can't both claim the same LeetCode username."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "const handle = 'conflict_' + ts;",
+                  "pm.collectionVariables.set('conflictHandle', handle);",
+                  "const baseUrl = pm.collectionVariables.get('baseUrl');",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + '/api/auth/register',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({",
+                  "        username: 'ownerA_' + ts, password: 'SecurePassword2222',",
+                  "        email: 'ownerA_' + ts + '@email.com', leetcodeUsername: null",
+                  "    }) }",
+                  "}, function (errA, resA) {",
+                  "    if (errA || !resA || resA.code !== 201) { return; }",
+                  "    const tokenA = resA.json().token;",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/me/leetcode-username',",
+                  "        method: 'PATCH',",
+                  "        header: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenA },",
+                  "        body: { mode: 'raw', raw: JSON.stringify({ leetcodeUsername: handle }) }",
+                  "    }, function () {",
+                  "        pm.sendRequest({",
+                  "            url: baseUrl + '/api/auth/register',",
+                  "            method: 'POST',",
+                  "            header: { 'Content-Type': 'application/json' },",
+                  "            body: { mode: 'raw', raw: JSON.stringify({",
+                  "                username: 'ownerB_' + ts, password: 'SecurePassword2222',",
+                  "                email: 'ownerB_' + ts + '@email.com', leetcodeUsername: null",
+                  "            }) }",
+                  "        }, function (errB, resB) {",
+                  "            if (!errB && resB && resB.code === 201) {",
+                  "                pm.collectionVariables.set('conflictToken', resB.json().token);",
+                  "            }",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"ProblemDetail names the already-linked handle\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.include(pm.collectionVariables.get('conflictHandle'));",
                   "});"
                 ]
               }

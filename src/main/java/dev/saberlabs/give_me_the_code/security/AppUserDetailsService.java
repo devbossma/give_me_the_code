@@ -2,6 +2,7 @@ package dev.saberlabs.give_me_the_code.security;
 
 import dev.saberlabs.give_me_the_code.model.User;
 import dev.saberlabs.give_me_the_code.repository.UserRepository;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -24,7 +25,7 @@ public class AppUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String username) {
+    public @NonNull UserDetails loadUserByUsername(@NonNull String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("No such user: " + username));
         return new org.springframework.security.core.userdetails.User(

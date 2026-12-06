@@ -12,6 +12,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -62,6 +65,33 @@ class UserServiceTest {
     @Test
     void linkLeetCodeUsernameSetsItAndSaves() {
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(userRepository.findByLeetcodeUsername("real-alice-on-leetcode")).thenReturn(Optional.empty());
+        when(userRepository.save(user)).thenReturn(user);
+
+        User result = userService.linkLeetCodeUsername("alice", "real-alice-on-leetcode");
+
+        assertThat(result.getLeetcodeUsername()).isEqualTo("real-alice-on-leetcode");
+    }
+
+    @Test
+    void linkLeetCodeUsernameFailsWhenAlreadyLinkedToAnotherAccount() {
+        user.setId(1L);
+        User bob = new User("bob", "hash", "bob@example.com", "shared-leetcode-handle");
+        bob.setId(2L);
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(userRepository.findByLeetcodeUsername("shared-leetcode-handle")).thenReturn(Optional.of(bob));
+
+        assertThatThrownBy(() -> userService.linkLeetCodeUsername("alice", "shared-leetcode-handle"))
+                .isInstanceOf(LeetCodeUsernameAlreadyLinkedException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void linkLeetCodeUsernameAllowsRelinkingTheSameUsernameToTheSameAccount() {
+        user.setId(1L);
+        user.setLeetcodeUsername("real-alice-on-leetcode");
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(userRepository.findByLeetcodeUsername("real-alice-on-leetcode")).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
 
         User result = userService.linkLeetCodeUsername("alice", "real-alice-on-leetcode");

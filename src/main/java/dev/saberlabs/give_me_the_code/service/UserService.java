@@ -34,9 +34,22 @@ public class UserService {
         return leetcodeUsername;
     }
 
+    /**
+     * leetcodeUsername is never verified against LeetCode itself at link time (there is no
+     * official account-linking API to check it with - see the README), so anyone can claim any
+     * username here on good faith. What this app does enforce: the same leetcodeUsername can't
+     * be linked to two different accounts of this app at once, since that would let two users
+     * each take credit for the same real LeetCode account's solved problems.
+     */
     @Transactional
     public User linkLeetCodeUsername(String username, String leetcodeUsername) {
         User user = getByUsername(username);
+        userRepository.findByLeetcodeUsername(leetcodeUsername)
+                .filter(existingOwner -> !existingOwner.getId().equals(user.getId()))
+                .ifPresent(existingOwner -> {
+                    throw new LeetCodeUsernameAlreadyLinkedException(
+                            "LeetCode username already linked to another account: " + leetcodeUsername);
+                });
         user.setLeetcodeUsername(leetcodeUsername);
         return userRepository.save(user);
     }

@@ -126,4 +126,29 @@ class UserControllerTest extends AbstractIntegrationTest {
         mockMvc.perform(delete("/api/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isMethodNotAllowed());
     }
+
+    @Test
+    void linkingALeetCodeUsernameAlreadyLinkedToAnotherAccountIsAConflict() throws Exception {
+        registerAndGetToken("gabriel-owner", "gabriel-owner@example.com", "shared-leetcode-handle");
+        String otherToken = registerAndGetToken("helga", "helga@example.com", null);
+
+        mockMvc.perform(patch("/api/me/leetcode-username")
+                        .header("Authorization", "Bearer " + otherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LinkLeetCodeUsernameRequest("shared-leetcode-handle"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("shared-leetcode-handle")));
+    }
+
+    @Test
+    void relinkingTheSameLeetCodeUsernameToTheSameAccountStillSucceeds() throws Exception {
+        String token = registerAndGetToken("ignatius", "ignatius@example.com", "real-ignatius-on-leetcode");
+
+        mockMvc.perform(patch("/api/me/leetcode-username")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LinkLeetCodeUsernameRequest("real-ignatius-on-leetcode"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.leetcodeUsername").value("real-ignatius-on-leetcode"));
+    }
 }

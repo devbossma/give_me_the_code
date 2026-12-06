@@ -1,6 +1,7 @@
 package dev.saberlabs.give_me_the_code.controller.common;
 
 import dev.saberlabs.give_me_the_code.service.EmailAlreadyTakenException;
+import dev.saberlabs.give_me_the_code.service.LeetCodeUsernameAlreadyLinkedException;
 import dev.saberlabs.give_me_the_code.service.LeetCodeUsernameNotLinkedException;
 import dev.saberlabs.give_me_the_code.service.ResourceNotFoundException;
 import dev.saberlabs.give_me_the_code.service.UsernameAlreadyTakenException;
@@ -37,7 +38,8 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler({UsernameAlreadyTakenException.class, EmailAlreadyTakenException.class})
+    @ExceptionHandler({UsernameAlreadyTakenException.class, EmailAlreadyTakenException.class,
+            LeetCodeUsernameAlreadyLinkedException.class})
     public ResponseEntity<ProblemDetail> handleConflict(RuntimeException ex, HttpServletRequest request) {
         return problem(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
