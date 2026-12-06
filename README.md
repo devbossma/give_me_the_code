@@ -178,6 +178,13 @@ For a reviewer who'd rather not run the app locally first:
 
 The same Postman collection also ships in this repo at [`postman/give-me-the-code.postman_collection.json`](postman/give-me-the-code.postman_collection.json), ready to import directly.
 
+Against a locally running instance, the fastest way to exercise the whole API is Postman's own
+**"Run collection"** button (the Collection Runner): open the collection, click **Run**, and it
+executes every request top to bottom with no manual steps in between. Register and Login
+auto-capture the bearer token into a collection variable, Get Daily Challenge auto-captures the
+challenge id, and the Error Handling Examples folder provisions its own throwaway accounts where
+needed — so a full run exercises every endpoint and every documented status code unattended.
+
 ### The Core Team
 
 
