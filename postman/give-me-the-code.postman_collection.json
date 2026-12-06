@@ -14,7 +14,8 @@
     { "key": "username", "value": "", "type": "string" },
     { "key": "bearerToken", "value": "", "type": "string" },
     { "key": "challengeId", "value": "", "type": "string" },
-    { "key": "leetcodeUsername", "value": "Sabcoding", "type": "string" }
+    { "key": "leetcodeUsername", "value": "Sabcoding", "type": "string" },
+    { "key": "noLinkToken", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -525,6 +526,10 @@
         {
           "name": "LeetCode Progress With No Linked Account -> 409",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{noLinkToken}}", "type": "string" }]
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -532,9 +537,36 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "me", "leetcode-progress"]
             },
-            "description": "Run this with a freshly registered account that has never called Me > Link LeetCode Username. 409, not 404: the /me/leetcode-progress resource exists, it's just missing a precondition (LeetCodeUsernameNotLinkedException)."
+            "description": "Uses its own fresh, throwaway account (registered by the pre-request script, never linked), not the shared `bearerToken` - that account may well have a LeetCode username linked by now if Me > Link LeetCode Username already ran earlier in the collection. 409, not 404: the /me/leetcode-progress resource exists, it's just missing a precondition (LeetCodeUsernameNotLinkedException)."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const username = 'nolink_' + Date.now();",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('baseUrl') + '/api/auth/register',",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: {",
+                  "        mode: 'raw',",
+                  "        raw: JSON.stringify({",
+                  "            username: username,",
+                  "            password: 'SecurePassword2222',",
+                  "            email: username + '@email.com',",
+                  "            leetcodeUsername: null",
+                  "        })",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    if (!err && res && res.code === 201) {",
+                  "        pm.collectionVariables.set('noLinkToken', res.json().token);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
