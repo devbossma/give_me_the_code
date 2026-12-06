@@ -41,6 +41,7 @@ public class UserController {
         this.leetCodeProgressService = leetCodeProgressService;
     }
 
+    /** @return the caller's own profile, resolved from their bearer token */
     @GetMapping
     public EntityModel<UserProfileDto> me(@AuthenticationPrincipal UserDetails principal) {
         return userProfileModelAssembler.toModel(userService.getByUsername(principal.getUsername()));

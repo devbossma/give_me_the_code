@@ -31,6 +31,11 @@ public class LeetCodeProgressController {
         this.leetCodeProgressService = leetCodeProgressService;
     }
 
+    /**
+     * @param username any public LeetCode username, not just the caller's own linked one
+     * @return the per-difficulty solved-count breakdown (cached 5 min; see {@code LeetCodeProgressService})
+     * @throws dev.saberlabs.give_me_the_code.service.ResourceNotFoundException 404 if LeetCode has no such username
+     */
     @GetMapping("/{username}/progress")
     public EntityModel<LeetCodeProgressDto> progress(@PathVariable String username) {
         LeetCodeProgressDto dto = leetCodeProgressService.progressFor(username);

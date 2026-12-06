@@ -15,6 +15,7 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
+    /** @throws ResourceNotFoundException if no such username exists */
     public User getByUsername(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("No such user: " + username));

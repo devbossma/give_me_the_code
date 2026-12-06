@@ -30,6 +30,7 @@ public class JwtService {
         this.expirationMillis = Duration.ofMinutes(properties.expirationMinutes()).toMillis();
     }
 
+    /** @return a signed JWT with {@code username} as its subject, expiring per {@code security.jwt.expiration-minutes} */
     public String generateToken(String username) {
         Instant now = Instant.now();
         return Jwts.builder()
@@ -49,6 +50,7 @@ public class JwtService {
         }
     }
 
+    /** @return true only if the token's signature checks out, its subject is exactly {@code username}, and it hasn't expired */
     public boolean isValid(String token, String username) {
         try {
             Claims claims = parseClaims(token);

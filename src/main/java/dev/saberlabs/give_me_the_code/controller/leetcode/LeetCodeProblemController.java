@@ -36,6 +36,16 @@ public class LeetCodeProblemController {
         this.leetCodeProblemService = leetCodeProblemService;
     }
 
+    /**
+     * @param difficulty optional, exact match
+     * @param tags       optional topic-tag slugs (e.g. {@code dynamic-programming}); comma-separated
+     *                   in one query param, or repeated - either way, matches problems carrying ANY of them
+     * @param search     optional free-text match against the problem catalog
+     * @param paidOnly   optional; {@code true} filters to premium-only problems, {@code false} is
+     *                   the same as omitting it (a LeetCode quirk, not this app's)
+     * @param pageable   page/size/sort as usual; see the class doc for which sort properties are recognized
+     * @return a genuinely paginated page of the catalog (LeetCode reports a real total count)
+     */
     @GetMapping
     public PagedModel<ProblemDto> problems(
             @RequestParam(required = false) Difficulty difficulty,

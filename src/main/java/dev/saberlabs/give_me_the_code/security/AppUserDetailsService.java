@@ -24,6 +24,7 @@ public class AppUserDetailsService implements UserDetailsService {
         this.userRepository = userRepository;
     }
 
+    /** @throws UsernameNotFoundException if no such username exists, never {@code null} */
     @Override
     public @NonNull UserDetails loadUserByUsername(@NonNull String username) {
         User user = userRepository.findByUsername(username)

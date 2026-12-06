@@ -38,6 +38,13 @@ public class HistoryService {
         this.leetCodeClient = leetCodeClient;
     }
 
+    /**
+     * @param username the caller's own username (from the JWT, never the request body)
+     * @param request  which challenge, and whether the caller is reporting success
+     * @return the saved attempt; {@code verifiedAgainstLeetCode} is only ever set when the
+     *         caller has a linked LeetCode username and reported success
+     * @throws ResourceNotFoundException if the username or the challengeId doesn't exist
+     */
     @Transactional
     public UserHistory recordAttempt(String username, RecordAttemptRequest request) {
         User user = findUser(username);

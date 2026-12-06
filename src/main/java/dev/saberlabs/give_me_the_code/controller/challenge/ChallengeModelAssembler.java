@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
+/** Wraps a {@link Challenge} in a {@code self} link plus a {@code record-attempt} link to {@code POST /api/history}. */
 @Component
 public class ChallengeModelAssembler implements RepresentationModelAssembler<Challenge, EntityModel<ChallengeDto>> {
 

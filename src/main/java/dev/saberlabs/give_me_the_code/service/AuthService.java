@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Registration and login: the only two ways to get a bearer token for this API. */
 @Service
 public class AuthService {
 
@@ -28,6 +29,10 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
     }
 
+    /**
+     * @throws UsernameAlreadyTakenException if the username is already registered
+     * @throws EmailAlreadyTakenException    if the email is already registered
+     */
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.username())) {
