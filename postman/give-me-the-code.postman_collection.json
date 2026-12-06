@@ -11,6 +11,7 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "username", "value": "", "type": "string" },
     { "key": "bearerToken", "value": "", "type": "string" },
     { "key": "challengeId", "value": "", "type": "string" },
     { "key": "leetcodeUsername", "value": "Sabcoding", "type": "string" }
@@ -27,16 +28,25 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"demo_{{$timestamp}}\",\n  \"password\": \"hunter2222\",\n  \"email\": \"demo_{{$timestamp}}@example.com\",\n  \"leetcodeUsername\": null\n}"
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"SecurePassword2222\",\n  \"email\": \"{{username}}@email.com\",\n  \"leetcodeUsername\": null\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/register",
               "host": ["{{baseUrl}}"],
               "path": ["api", "auth", "register"]
             },
-            "description": "leetcodeUsername is optional at registration - it can always be added later via Me > Link LeetCode Username. The username/email use {{$timestamp}} so this request can be re-run without a 409 Conflict."
+            "description": "leetcodeUsername is optional at registration - it can always be added later via Me > Link LeetCode Username. The pre-request script generates a fresh `username` collection variable each run (so this can be re-run without a 409 Conflict), and Login below reuses whichever one Register last generated."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('username', 'demo_' + Date.now());"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -65,14 +75,14 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"hunter2222\"\n}"
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"SecurePassword2222\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/login",
               "host": ["{{baseUrl}}"],
               "path": ["api", "auth", "login"]
             },
-            "description": "Set the `username` variable to an account you already registered (e.g. via the Register request above) before running this."
+            "description": "Logs back in as whichever account Register most recently created (the `username` collection variable it set). To log into a different existing account instead, just set `username` manually first."
           },
           "event": [
             {
