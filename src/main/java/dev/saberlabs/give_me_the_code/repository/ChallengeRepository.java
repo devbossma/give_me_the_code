@@ -9,6 +9,4 @@ import java.util.Optional;
 public interface ChallengeRepository extends JpaRepository<Challenge, Long> {
 
     Optional<Challenge> findByChallengeDate(LocalDate challengeDate);
-
-    Optional<Challenge> findTopByOrderByChallengeDateDesc();
 }
